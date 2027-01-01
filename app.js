@@ -2612,7 +2612,9 @@ function runSelfCheck() {
   expect(fiberSummary.includes("達標"), fiberSummary);
   const specs = fitnessChartSpecs();
   expect(specs.map((spec) => spec.key).join() === "move,exercise,stand,steps,km", specs.map((spec) => spec.key).join());
-  expect(specs.find((spec) => spec.key === "move").quota === 360, "move goal");
+  expect(specs.find((spec) => spec.key === "move").quota === 550, "move goal");
+  expect(specs.find((spec) => spec.key === "exercise").quota === 35, "exercise goal");
+  expect(specs.find((spec) => spec.key === "stand").quota === 12, "stand goal");
   expect(specs.find((spec) => spec.key === "steps").quota == null, "steps have no goal");
   expect(specs.find((spec) => spec.key === "km").quota == null, "km has no goal");
   const sugarSpec = nutritionSpec(metricByKey("sugar"));
@@ -2694,7 +2696,7 @@ function runSelfCheck() {
   const stepsSpec = specs.find((spec) => spec.key === "steps");
   expect(chartCaption(stepsSpec) === "淺色柱 = 當日 · 實線 = 7 日平均", chartCaption(stepsSpec));
   const moveSpec = specs.find((spec) => spec.key === "move");
-  expect(chartCaption(moveSpec).indexOf("淺色柱 = 當日 · 實線 = 7 日平均 · 虛線 = 目標 360 kcal") === 0, chartCaption(moveSpec));
+  expect(chartCaption(moveSpec).indexOf("淺色柱 = 當日 · 實線 = 7 日平均 · 虛線 = 目標 550 kcal") === 0, chartCaption(moveSpec));
   const stepsSummary = pointSummary(fitnessPoints("steps"), stepsSpec);
   expect(stepsSummary.includes("7 日平均"), stepsSummary);
   if (fitnessSorted()[fitnessSorted().length - 1].date === "2026-11-04") {
@@ -2702,7 +2704,7 @@ function runSelfCheck() {
     expect(fmtAverage((19073 + 11153 + 15389 + 10041 + 6473 + 7901 + 8315) / 7, stepsSpec) === "11,192.1", "steps average label");
   }
   const moveModel = chartModel(fitnessPoints("move"), moveSpec);
-  expect(moveModel.quota === 360, "move goal line");
+  expect(moveModel.quota === 550, "move goal line");
   expect(Array.isArray(data.advice.eating) && data.advice.eating.some((item) => item.includes("炒蛋") && item.includes("無糖豆漿")), "advice eating");
   expect(Array.isArray(data.advice.meds_safety) && data.advice.meds_safety.some((item) => item.includes("化療已停")), "meds safety");
   expect(data.quotas.sugar_g === "不設上限 (只限天然果糖)" && data.quotas.added_sugar_g === 25 && data.quotas.water_ml === 2500, "quota shape");
