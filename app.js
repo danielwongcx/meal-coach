@@ -79,7 +79,12 @@ function esc(value) {
     .replace(/'/g, "&#39;");
 }
 
+function recordedNumber(value) {
+  return typeof value === "number" && Number.isFinite(value) ? value : null;
+}
+
 function fmtInt(value) {
+  if (value == null) return "—";
   const number = Number(value);
   if (!Number.isFinite(number)) return "—";
   return Math.round(number).toLocaleString("en-US");
@@ -365,7 +370,7 @@ function nutritionPoints(metric) {
 
 function fitnessChartSpecs() {
   return FITNESS_CHARTS
-    .filter((item) => fitnessSorted().some((row) => Object.prototype.hasOwnProperty.call(row, item.key) && Number.isFinite(Number(row[item.key]))))
+    .filter((item) => fitnessSorted().some((row) => recordedNumber(row[item.key]) != null))
     .map((item) => {
       const rawGoal = item.goalKey != null ? Number(snapshot.fitnessGoals[item.goalKey]) : null;
       const quota = Number.isFinite(rawGoal) && rawGoal > 0 ? rawGoal : null;
@@ -387,8 +392,8 @@ function fitnessChartSpecs() {
 
 function fitnessPoints(key) {
   return fitnessSorted()
-    .filter((row) => Object.prototype.hasOwnProperty.call(row, key) && Number.isFinite(Number(row[key])))
-    .map((row) => ({ date: row.date, value: Number(row[key]), partial: false }));
+    .filter((row) => recordedNumber(row[key]) != null)
+    .map((row) => ({ date: row.date, value: recordedNumber(row[key]), partial: false }));
 }
 
 // Trailing mean over recorded rows, in date order. Missing dates are not filled in.
@@ -903,8 +908,9 @@ function daysModal() {
 }
 
 function ringRatio(value, goal) {
+  const current = recordedNumber(value);
   const cap = Number(goal);
-  const raw = cap ? Number(value) / cap : 0;
+  const raw = cap && current != null ? current / cap : 0;
   return Number.isFinite(raw) ? Math.max(0, raw) : 0;
 }
 
@@ -929,17 +935,21 @@ function lightenHex(hex, amount) {
 function ringSvg(value, goal, color) {
   const radius = 40;
   const circ = (2 * Math.PI * radius).toFixed(2);
+  const recorded = recordedNumber(value);
   const ratio = ringRatio(value, goal);
-  const label = pctText(value, goal);
+  const label = recorded == null ? "—" : pctText(recorded, goal);
   const base = (Math.min(1, ratio) * Number(circ)).toFixed(2);
   const extra = (Math.min(1, Math.max(0, ratio - 1)) * Number(circ)).toFixed(2);
   const over = ratio > 1
     ? '<circle class="ring-over" cx="60" cy="60" r="' + radius + '" stroke="' + lightenHex(color, 0.42) + '" stroke-width="11" data-circ="' + circ + '" style="--ring-final:' + extra + " " + circ + '" transform="rotate(-90 60 60)"></circle>'
     : "";
+  const arc = recorded == null
+    ? ""
+    : '<circle class="ring-arc" cx="60" cy="60" r="' + radius + '" stroke="' + color + '" stroke-width="11" data-circ="' + circ + '" style="--ring-final:' + base + " " + circ + '" transform="rotate(-90 60 60)"></circle>';
   return (
     '<svg class="ring-svg" viewBox="0 0 120 120" aria-hidden="true">' +
       '<circle class="ring-track" cx="60" cy="60" r="' + radius + '" stroke-width="11"></circle>' +
-      '<circle class="ring-arc" cx="60" cy="60" r="' + radius + '" stroke="' + color + '" stroke-width="11" data-circ="' + circ + '" style="--ring-final:' + base + " " + circ + '" transform="rotate(-90 60 60)"></circle>' +
+      arc +
       over +
       '<text class="ring-label" x="60" y="66" text-anchor="middle" font-size="16" font-weight="700" font-family="Georgia, serif" data-label="' + esc(label) + '">' + esc(label) + "</text>" +
     "</svg>"
@@ -958,16 +968,17 @@ function fitnessLiveHtml() {
     intro = selectedLabel + "未有活動紀錄。下面係最近一次：" + dateLabel(row.date) + "（" + weekdayChar(row.date) + "）。";
   }
   const rings = RING_META.map((meta) => {
-    const value = row[meta.key];
+    const value = recordedNumber(row[meta.key]);
     const goal = goals[meta.goalKey];
-    const met = Number(value) >= Number(goal);
+    const met = value != null && value >= Number(goal);
+    const hidden = value == null ? "未有紀錄" : pctText(value, goal) + "，" + (met ? "達標" : "未達");
     return (
       '<figure class="ring" data-ratio="' + ringRatio(value, goal).toFixed(4) + '">' +
         ringSvg(value, goal, meta.color) +
         "<figcaption>" +
           '<span class="ring-name">' + esc(meta.label) + "</span>" +
           '<span class="ring-score num">' + fmtInt(value) + " / " + fmtInt(goal) + " " + esc(meta.unit) + "</span>" +
-          '<span class="visually-hidden">' + esc(pctText(value, goal) + "，" + (met ? "達標" : "未達")) + "</span>" +
+          '<span class="visually-hidden">' + esc(hidden) + "</span>" +
         "</figcaption>" +
       "</figure>"
     );
@@ -1004,9 +1015,12 @@ function fitnessBody(rows) {
   return visible.map((item) => {
     const on = shown.row && item.date === shown.row.date;
     const ringCells = RING_META.map((meta) => {
-      const value = item[meta.key];
+      const value = recordedNumber(item[meta.key]);
+      if (value == null) {
+        return '<td class="num">—<span class="visually-hidden">，未有紀錄</span></td>';
+      }
       const goal = goals[meta.goalKey];
-      const met = Number(value) >= Number(goal);
+      const met = value >= Number(goal);
       const tone = met ? "good" : "soft";
       const word = met ? "達標" : "未達";
       return '<td class="num tone-' + tone + '">' + fmtInt(value) + '<span class="visually-hidden">，' + word + "</span></td>";
@@ -1504,7 +1518,8 @@ function applyRingFrame(eased) {
     paintRing(ring.querySelector(".ring-over"), frame.over);
     const label = ring.querySelector(".ring-label");
     if (!label) return;
-    if (eased >= 1 && label.dataset.label) label.textContent = label.dataset.label;
+    if (label.dataset.label === "—") label.textContent = "—";
+    else if (eased >= 1 && label.dataset.label) label.textContent = label.dataset.label;
     else label.textContent = Math.round(frame.current * 100) + "%";
   });
 }
@@ -2781,6 +2796,26 @@ function runSelfCheck() {
   expect(partial.over === 0 && partial.base > 0.5 && partial.base < 0.7, "stand ring stays under a full circle");
   expect(earlyRing.base < full.base && earlyRing.over === 0, "rings start filling before the extra lap");
   expect(typeof areaFill("#e0894a") === "function", "line area is a gradient fill");
+  const dec6fit = fitnessSorted().find((row) => row.date === "2026-12-06");
+  expect(dec6fit && dec6fit.stand == null && dec6fit.move === 277 && dec6fit.steps === 5438 && dec6fit.km === 4.27, "dec 6 fitness keeps missing stand");
+  expect(fmtInt(null) === "—" && recordedNumber(null) == null, "null stand does not become zero");
+  expect(fitnessPoints("stand").every((point) => point.date !== "2026-12-06"), "null stand stays off the stand chart");
+  expect(fitnessPoints("move").some((point) => point.date === "2026-12-06" && point.value === 277), "dec 6 move still charts");
+  expect(fitnessPoints("steps").some((point) => point.date === "2026-12-06" && point.value === 5438), "dec 6 steps still chart");
+  const savedDate = selectedDate;
+  const savedExpanded = fitnessExpanded;
+  selectedDate = "2026-12-06";
+  fitnessExpanded = true;
+  const dec6Live = fitnessLiveHtml();
+  expect(dec6Live.includes("— / 12 小時") && !dec6Live.includes("0 / 12 小時") && dec6Live.includes("未有紀錄"), "dec 6 stand ring stays blank");
+  expect((dec6Live.match(/ring-arc/g) || []).length === 2, "missing stand ring draws no arc");
+  const dec6Table = fitnessBody(fitnessSorted());
+  expect(dec6Table.includes("12/6") && dec6Table.includes(">—<span class=\"visually-hidden\">，未有紀錄</span>"), "dec 6 stand table stays blank");
+  selectedDate = savedDate;
+  fitnessExpanded = savedExpanded;
+  expect(!fitnessSorted().some((row) => row.date === "2027-01-01"), "no invented 2027-01-01 fitness");
+  const jan1 = daysSorted().find((day) => day.date === "2027-01-01");
+  expect(jan1 && jan1.kcal === 1093 && jan1.partial === false && jan1.meals.length === 3, "jan 1 meals");
 }
 
 if (typeof process !== "undefined" && process.argv && process.argv.includes("--check")) {
