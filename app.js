@@ -2703,8 +2703,8 @@ function runSelfCheck() {
   }
   const moveModel = chartModel(fitnessPoints("move"), moveSpec);
   expect(moveModel.quota === 360, "move goal line");
-  expect(Array.isArray(data.advice.eating) && data.advice.eating.some((item) => item.includes("溫水")), "advice eating");
-  expect(Array.isArray(data.advice.meds_safety) && data.advice.meds_safety.some((item) => item.includes("西柚")), "meds safety");
+  expect(Array.isArray(data.advice.eating) && data.advice.eating.some((item) => item.includes("炒蛋") && item.includes("無糖豆漿")), "advice eating");
+  expect(Array.isArray(data.advice.meds_safety) && data.advice.meds_safety.some((item) => item.includes("化療已停")), "meds safety");
   expect(data.quotas.sugar_g === "不設上限 (只限天然果糖)" && data.quotas.added_sugar_g === 25 && data.quotas.water_ml === 2500, "quota shape");
   expect(Array.isArray(data.foodLists.protein) && data.foodLists.protein.some((item) => item.includes("全熟")) && data.foodLists.protein.some((item) => item.includes("海參")), "protein examples");
   expect(Array.isArray(data.foodLists.fiber) && data.foodLists.fiber.some((item) => item.includes("天然果糖")), "fiber examples");
