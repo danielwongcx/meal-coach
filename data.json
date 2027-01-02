@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2027-01-02T01:26:33+08:00",
+  "updatedAt": "2027-01-02T18:06:36+08:00",
   "quotas": {
     "kcal": 1950,
     "carbs_g": 190,
@@ -179,7 +179,8 @@
     {"date":"2026-12-28","move":629,"exercise":25,"stand":12,"steps":12969,"km":10.02},
     {"date":"2026-12-29","move":577,"exercise":30,"stand":13,"steps":11453,"km":8.87},
     {"date":"2026-12-30","move":465,"exercise":30,"stand":7,"steps":12089,"km":9.06},
-    {"date":"2026-12-31","move":655,"exercise":49,"stand":10,"steps":13830,"km":11.16}
+    {"date":"2026-12-31","move":655,"exercise":49,"stand":10,"steps":13830,"km":11.16},
+    {"date":"2027-01-01","move":535,"exercise":24,"stand":10,"steps":9615,"km":7.90}
   ],
   "fitnessGoals": {"move":550,"exercise":35,"stand":12},
   "advice": {
