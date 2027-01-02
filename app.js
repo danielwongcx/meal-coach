@@ -2813,7 +2813,23 @@ function runSelfCheck() {
   expect(dec6Table.includes("12/6") && dec6Table.includes(">—<span class=\"visually-hidden\">，未有紀錄</span>"), "dec 6 stand table stays blank");
   selectedDate = savedDate;
   fitnessExpanded = savedExpanded;
-  expect(!fitnessSorted().some((row) => row.date === "2027-01-01"), "no invented 2027-01-01 fitness");
+  const jan1fit = fitnessSorted().find((row) => row.date === "2027-01-01");
+  expect(jan1fit && jan1fit.move === 535 && jan1fit.exercise === 24 && jan1fit.stand === 10 && jan1fit.steps === 9615 && jan1fit.km === 7.9, "jan 1 fitness matches activity summary");
+  expect(fitnessSorted().filter((row) => row.date === "2027-01-01").length === 1, "jan 1 fitness is not duplicated");
+  expect(fitnessSorted()[fitnessSorted().length - 1].date === "2027-01-01" && fitnessSorted()[fitnessSorted().length - 2].date === "2026-12-31", "jan 1 fitness follows dec 31");
+  expect(fitnessPoints("stand").some((point) => point.date === "2027-01-01" && point.value === 10), "jan 1 stand charts");
+  expect(fitnessPoints("move").some((point) => point.date === "2027-01-01" && point.value === 535), "jan 1 move still charts");
+  expect(fitnessPoints("steps").some((point) => point.date === "2027-01-01" && point.value === 9615), "jan 1 steps still chart");
+  expect(fitnessPoints("km").some((point) => point.date === "2027-01-01" && point.value === 7.9), "jan 1 km still charts");
+  selectedDate = "2027-01-01";
+  fitnessExpanded = true;
+  const jan1Live = fitnessLiveHtml();
+  expect(jan1Live.includes("535 / 550 kcal") && jan1Live.includes("24 / 35 分鐘") && jan1Live.includes("10 / 12 小時") && !jan1Live.includes("— / 12 小時"), "jan 1 stand ring shows 10 hours");
+  expect((jan1Live.match(/ring-arc/g) || []).length === 3, "jan 1 recorded stand ring draws an arc");
+  const jan1Table = fitnessBody(fitnessSorted());
+  expect(jan1Table.includes("1/1") && jan1Table.includes(">10<span class=\"visually-hidden\">，未達</span>"), "jan 1 stand table shows 10");
+  selectedDate = savedDate;
+  fitnessExpanded = savedExpanded;
   const jan1 = daysSorted().find((day) => day.date === "2027-01-01");
   expect(jan1 && jan1.kcal === 1093 && jan1.partial === false && jan1.meals.length === 3, "jan 1 meals");
 }
